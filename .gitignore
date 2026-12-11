@@ -5,3 +5,8 @@ workspace.json
 workspace.tmp
 .orbitpost/
 .DS_Store
+
+dist/
+build/
+*.spec
+screenshots/

@@ -1,95 +1,109 @@
 <div align="center">
-  <img src="web/logo.svg" width="80" alt="OrbitPost logo">
-  <h1>OrbitPost</h1>
-  <h3>Write once. Publish everywhere.</h3>
-  <p>Free, open-source, local-first social publishing and scheduling.</p>
-  <p><a href="https://github.com/dcr6174/OrbitPost/archive/refs/heads/main.zip">Download ZIP</a> · <a href="#quick-start-no-coding-required">Quick start</a> · <a href="docs/CONNECT.md">Connect platforms</a> · <a href="https://github.com/dcr6174/OrbitPost/issues">Get help</a></p>
+<img src="docs/brand.svg" alt="OrbitPost — Write once. Publish everywhere." width="1000">
+
+**Your social media workspace. Your computer. Your rules.**
+
+[![MIT License](https://img.shields.io/badge/license-MIT-7767f7)](LICENSE)
+[![Tests](https://github.com/dcr6174/OrbitPost/actions/workflows/check.yml/badge.svg)](https://github.com/dcr6174/OrbitPost/actions/workflows/check.yml)
+
+[Download Windows build](https://github.com/dcr6174/OrbitPost/actions/workflows/windows.yml) · [Source ZIP](https://github.com/dcr6174/OrbitPost/archive/refs/heads/main.zip) · [Connect platforms](#connect-your-platforms) · [Get help](https://github.com/dcr6174/OrbitPost/issues)
 </div>
 
-![Illustrated OrbitPost dashboard concept](docs/dashboard.svg)
+## Start here — no coding required
 
-*Design illustration, not a captured screenshot. The actual app is available in this repository; see the screenshot workflow for runtime captures.*
+**Windows:** Open the [Windows installer workflow](https://github.com/dcr6174/OrbitPost/actions/workflows/windows.yml), select a successful run, scroll to Artifacts, download OrbitPost-Windows and extract it. Double-click OrbitPost-Setup.exe (installation wizard) or OrbitPost.exe (portable). Python is bundled in a successful build. These are unsigned development builds; verify the source before running. If there is no successful run, use the fallback below.
 
-## Screenshots
+**Source fallback:** Install [Python 3.10+](https://www.python.org/downloads/) (tick Add Python to PATH on Windows), [download the ZIP](https://github.com/dcr6174/OrbitPost/archive/refs/heads/main.zip), extract it, then double-click **Start OrbitPost.bat**. On macOS/Linux open a terminal in the extracted folder and run **python3 server.py**. The browser opens automatically; otherwise go to http://127.0.0.1:8765/.
 
-The screenshot workflow captures the real desktop dark, desktop light and mobile layouts after a browser smoke test. Open the [Actions tab](https://github.com/dcr6174/OrbitPost/actions), choose a successful **Test and capture workspace** run, and download the **orbitpost-screenshots** artifact. If no successful run exists yet, the screenshots are not available.
+Keep the launcher open and the computer awake. Closing it stops the scheduler. No OrbitPost account, mandatory cloud or subscription.
 
-## What is OrbitPost?
+## Create your first post
 
-A lightweight workspace for writing posts, scheduling them, and sharing them across social media from your own computer. No OrbitPost account, cloud database, Docker, subscription, or package installation required. Platform account and API rules still apply.
+1. Write a message, optionally attach an image, and choose your social platforms.
+2. Leave **Free · Open platform and publish yourself** selected.
+3. Choose a time or leave it blank. Click **Add to queue**.
+4. Open the platform from the queue, paste text if needed, attach the downloaded image manually if applicable, review and publish.
+5. Click **Mark posted** only after confirming the post on the platform.
 
-**Early starter version:** text posts only. Direct connectors are implemented against official endpoints but have not yet been verified with real accounts. Assisted mode is the easiest and free option.
+Automatic mode is optional. Connect a supported official API first, review the queue, then resume the scheduler. API fees or limits are determined by the platform. Never share credentials in a GitHub issue.
 
-## Quick start (no coding required)
+## Connect your platforms
 
-### Windows — recommended
-1. Install [Python 3.10 or newer](https://www.python.org/downloads/). On the installer, tick **Add Python to PATH** if offered.
-2. Click [Download OrbitPost ZIP](https://github.com/dcr6174/OrbitPost/archive/refs/heads/main.zip).
-3. Right-click the ZIP file → **Extract All** → open the extracted OrbitPost folder.
-4. Double-click **Start OrbitPost.bat**. A small command window opens, then your browser opens OrbitPost.
-5. If your browser does not open automatically, visit **http://127.0.0.1:8765/**.
+All connection instructions are right here; no separate manual required. Assisted mode requires no developer credentials but requires your own final publish action.
 
-Keep the command window open while you use OrbitPost. Closing it stops publishing. You don't need to install Git, Node.js, Docker or an editor.
+| Platform | Free assisted | Direct automatic | Setup |
+|---|---|---|---|
+| X | Prefilled composer | Text, API billing may apply | [X instructions](#x-twitter) |
+| LinkedIn | Copy and open feed | Text, member authorization | [LinkedIn instructions](#linkedin) |
+| Discord | — | Text and image | [Discord instructions](#discord) |
+| Telegram | — | Text and image | [Telegram instructions](#telegram) |
+| Bluesky | Prefilled composer | Planned | [Assisted instructions](#other-platforms) |
+| Threads | Copy and open | Planned | [Assisted instructions](#other-platforms) |
+| Mastodon | Copy and choose instance | Planned | [Assisted instructions](#other-platforms) |
+| Facebook | Copy and open | Planned | [Assisted instructions](#other-platforms) |
+| Instagram | Copy and open | Planned | [Assisted instructions](#other-platforms) |
+| YouTube | Copy and open Studio | Planned | [Assisted instructions](#other-platforms) |
+| TikTok | Copy and open upload | Planned | [Assisted instructions](#other-platforms) |
+| Reddit | Copy and open submit | Planned | [Assisted instructions](#other-platforms) |
+| Pinterest | Copy and open | Planned | [Assisted instructions](#other-platforms) |
 
-### macOS and Linux
-Install Python 3.10+ if necessary, download and extract the ZIP, then open Terminal in the extracted folder and run:
+### X (Twitter)
 
-    python3 server.py
+**Free:** Choose X in assisted mode, queue your post, then click Open platform. Review and publish on X.
 
-### Your first post (no API keys)
-1. Type your message in **Create a post**.
-2. Select X, LinkedIn, Bluesky or another assisted platform.
-3. Leave **Free · Open platform and publish yourself** selected.
-4. Click **Add to queue**.
-5. In the queue, click **Copy text** and **Open platform**. Paste the text if needed, review it and publish on the official site.
-6. Click **Mark posted** after verifying your post. OrbitPost never claims a manual post was published automatically.
+**Automatic:** Visit the [X developer portal](https://developer.x.com/). Create your own app, configure OAuth 2.0 as a public client, enable user-context write permissions and register the exact callback **http://127.0.0.1:8765/oauth/callback**. In OrbitPost Connections → Connect X or LinkedIn with OAuth, select X, paste your client ID and authorize. Alternatively paste a valid user access token in manual connection settings. App-only tokens cannot post on behalf of users. [API documentation](https://docs.x.com/x-api/posts/create-post) · [Pricing](https://docs.x.com/x-api/getting-started/pricing).
 
-## Platform support
+### LinkedIn
 
-| Platform | Free assisted posting | Direct API |
-|---|---|---|
-| X | Open prefilled composer | Implemented, user token and paid API may be required |
-| LinkedIn | Copy and open feed | Implemented, developer app and user token required |
-| Bluesky | Open prefilled composer | Planned |
-| Discord | — | Implemented, official webhook |
-| Telegram | — | Implemented, official bot API |
-| Threads, Mastodon, Facebook, Instagram, YouTube, TikTok, Reddit, Pinterest | Copy and open official site | Planned |
+**Free:** Choose LinkedIn in assisted mode, copy your text, open the feed and publish.
 
-Assisted mode requires your own final click and does not run when you are away. Some networks may require additional steps or media in their own interface. The Mastodon shortcut opens the server directory so you can choose your instance. Direct API fees, rate limits and eligibility are controlled by each platform. OrbitPost does not bypass them.
+**Automatic:** Create an app at [LinkedIn Developers](https://www.linkedin.com/developers/apps). Request Share on LinkedIn and Sign In with LinkedIn using OpenID Connect. Register **http://127.0.0.1:8765/oauth/callback** exactly if your app accepts it. In Connections → OAuth choose LinkedIn, enter your own client ID and secret, then authorize. The app requests openid, profile and w_member_social. If callback or product access is unavailable, use assisted mode or enter a valid member token and person URN manually. Direct member posts are public. [Official setup](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin).
 
-## Automatic posting
-Read the [connection guide](docs/CONNECT.md). Connect a platform, choose **Automatic**, write your post and select a time. Review the queue, then explicitly resume automatic publishing. The app starts paused every time. Keep the computer awake and the launcher running. Credentials stay in memory and must be re-entered after restarting. Missed jobs remain in the queue; review them before resuming.
+### Discord
 
-A failed or uncertain delivery is marked **Needs review**, not automatically retried, so you can check for duplicates. Pausing prevents new sends but cannot cancel an already-started network request.
+Open a server you manage → Server Settings → Integrations → Webhooks → New Webhook. Choose a channel and copy the webhook URL. In OrbitPost Connections choose Discord, paste the URL and save. Select Automatic and Discord, queue a harmless test, resume and check the channel. Treat the URL like a password. [Official guide](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks).
 
-## What's included
-- Responsive dark/light workspace, live preview, platform selection and character checks.
-- Local drafts, independent per-platform queue entries, scheduled publishing, and manual confirmation.
-- Official text publishing adapters for X, LinkedIn, Telegram and Discord.
-- Local JSON export, pause control, session-only credentials, no telemetry.
-- MIT license, no required third-party Python packages.
+### Telegram
 
-## Data and privacy
-Workspace records are stored in the .orbitpost folder in your home directory. They are not encrypted; keep your device secure. Tokens are never written to workspace files. Publishing sends the post and necessary credentials to the platform you choose. The app binds only to 127.0.0.1 and is for one trusted local user; do not expose it to the internet. Export your posts before deleting local records. JSON import is not yet implemented.
+Open Telegram and find the official @BotFather → send /newbot → follow the instructions and copy the token. Add the bot to your channel as an administrator with posting permission. In Connections choose Telegram, paste its token and public @channel username or numeric chat ID. For private chats, the recipient must first start the bot. Queue a test message and resume. [Bot documentation](https://core.telegram.org/bots/api#sendmessage).
+
+### Other platforms
+
+Use assisted mode and the queue's Copy text and Open platform buttons. Bluesky opens a prefilled composer. Threads, Facebook, Instagram, YouTube Studio, TikTok, Reddit and Pinterest open their official website or composer; paste and attach manually. Mastodon opens the instance directory, so choose the instance where you have an account. Some platforms require additional media, captions or account permissions. Automatic connectors for these platforms are not yet implemented.
+
+## Features and screenshots
+
+![OrbitPost dashboard concept — illustration, not live screenshot](docs/dashboard.svg)
+
+- Composer with preview, light and dark modes, per-platform queue and drafts.
+- Monthly calendar: select a date to filter posts and set a draft's time; reschedule existing jobs.
+- Images: one PNG, JPEG or WebP up to 2 MB per post; automatic image delivery for Discord and Telegram only.
+- Local activity analytics: confirmed posts, needs-review counts and seven-day publishing activity. No fabricated engagement metrics.
+- Optional OAuth for X and LinkedIn using your own developer app. Tokens remain session-only; reconnect after expiry/restart.
+- Optional local AI: install [Ollama](https://ollama.com/download), download a local model with **ollama pull llama3.2**, keep Ollama running, then open Write with local AI and generate a draft. Review before publishing. Cloud models are not intended; use a downloaded local model with cloud features disabled.
+- JSON export contains post records and image metadata, not image bytes; download images separately. No restore/import yet.
+
+Actual screenshots are produced by the [test workflow](https://github.com/dcr6174/OrbitPost/actions/workflows/check.yml). Select a successful run and download **orbitpost-screenshots** for desktop dark/light and mobile. An illustration is shown until real captures are available.
+
+## Privacy and safety
+
+OrbitPost binds only to 127.0.0.1. Never expose it to the internet. Posts and attached image data are saved unencrypted in your home directory under .orbitpost. API credentials and OAuth secrets are held only in memory. The scheduler starts paused on restart. Resume only after checking the due queue and correct account. An uncertain delivery is marked Needs review rather than automatically retried. A pause cannot cancel a request already in flight. Use official platform APIs and do not send spam.
 
 ## Troubleshooting
-| Problem | What to do |
+
+| Problem | Fix |
 |---|---|
-| Python not found | Install Python and reopen the launcher. |
-| Browser did not open | Visit http://127.0.0.1:8765/ manually. |
-| Port already in use | Close any existing OrbitPost window and try again. |
-| Scheduled post did not send | Check that the computer is awake, scheduler resumed and credentials configured. |
-| Needs review | Check the platform first, then remove/recreate the job only if it was not posted. |
-| X asks for payment | Use free assisted mode or configure your own paid API access. |
+| Windows build not available | Use the source ZIP and Python launcher. |
+| Browser didn't open | Visit http://127.0.0.1:8765/ |
+| OAuth failed | Check exact callback, app approval, permissions and client details. Assisted mode always remains available. |
+| Local AI unavailable | Start Ollama and install the selected local model. |
+| Automatic post didn't send | Check scheduler, credentials, time, platform billing and permissions. |
+| Needs review | Check the actual platform before removing or recreating the job. |
 
-## Roadmap
-Media attachments, full OAuth login and refresh, more direct platforms, multi-account profiles, calendar month view, local AI, installer binaries, analytics, accessibility and security review. These are planned, not advertised as working today.
+## Development status
 
-## Developers
-Run the standard library test suite:
+Early development version, not a production-certified release. The official adapters and OAuth flows require real-account verification. CI builds the Windows portable executable and setup wizard, but a successful run is required before distributing them. Video, multiple attachments, platform engagement analytics, automatic token refresh, more connectors, and security/accessibility audit remain future work.
 
-    python -m unittest discover -s tests -v
+Run tests: **python -m unittest discover -s tests -v**. Report issues via [GitHub](https://github.com/dcr6174/OrbitPost/issues). See [security guidance](SECURITY.md).
 
-See [SECURITY.md](SECURITY.md) for reporting issues. Inspired by public product workflows from [Postiz](https://github.com/gitroomhq/postiz-app) and [OpenPublish](https://github.com/azeemkafridi/openpublish). This starter uses original code, not copied AGPL implementation.
-
-Licensed under [MIT](LICENSE).
+MIT licensed. Original implementation, inspired by public workflows in Postiz and OpenPublish.

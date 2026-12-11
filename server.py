@@ -1,6 +1,8 @@
 """OrbitPost: dependency-free, single-user local workspace."""
 import json, os, re, secrets, threading, time, uuid, webbrowser
 from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+import extras, binascii
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
@@ -13,6 +15,8 @@ ORIGIN = f"http://127.0.0.1:{PORT}"
 NONCE = secrets.token_urlsafe(32)
 LOCK = threading.RLock()
 CONFIG = {}
+PENDING = {}
+CALLBACK = ORIGIN + "/oauth/callback"
 DIRECT = {"Discord": 2000, "Telegram": 4096, "LinkedIn": 3000, "X": 280}
 ASSISTED = {"X", "LinkedIn", "Bluesky", "Threads", "Mastodon", "Facebook", "Instagram", "YouTube", "TikTok", "Reddit", "Pinterest"}
 PLATFORMS = sorted(set(DIRECT) | ASSISTED)
@@ -60,7 +64,7 @@ def validate_config(platform, token, target):
         if not re.fullmatch(r"urn:li:person:[\w-]+", target):
             raise ValueError("Enter your member URN, beginning urn:li:person:")
     return {"token": token, "target": target}
-def send(platform, text, cfg):
+def send(platform, text, cfg, media=None):
     token, target = cfg["token"], cfg["target"]
     headers = {"Content-Type": "application/json", "User-Agent": "OrbitPost/0.1"}
     if platform == "Discord":
@@ -81,7 +85,17 @@ def send(platform, text, cfg):
         payload = {"text": text}
     else:
         raise ValueError("No direct connector")
-    req = Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
+    body = json.dumps(payload).encode()
+    if media:
+        if platform == "Discord":
+            payload["attachments"] = [{"id": 0, "filename": media["name"]}]
+            body, headers["Content-Type"] = extras.multipart({"payload_json": json.dumps(payload)}, "files[0]", media)
+        elif platform == "Telegram":
+            url = "https://api.telegram.org/bot" + token + "/sendPhoto"
+            body, headers["Content-Type"] = extras.multipart({"chat_id": target, "caption": text}, "photo", media)
+        else:
+            raise ValueError("Direct media not supported for this platform")
+    req = Request(url, data=body, headers=headers, method="POST")
     with OPENER.open(req, timeout=20) as response:
         body = response.read(65536)
         if platform == "Telegram" and not json.loads(body).get("ok"):
@@ -101,14 +115,14 @@ def worker():
             job["status"] = "Sending"
             save()
         try:
-            send(job["platform"], job["text"], cfg)
+            send(job["platform"], job["text"], cfg, job.get("media"))
             status, note = "Published", "Platform confirmed delivery."
         except HTTPError as e:
             status, note = "Needs review", f"Platform returned HTTP {e.code}. Check credentials, permissions, quota and platform before retrying."
         except Exception:
             status, note = "Needs review", "Delivery could not be confirmed. Check the platform before retrying to avoid duplicates."
         with LOCK:
-            job.update(status=status, note=note)
+            job.update(status=status, note=note, completed=now())
             save()
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
@@ -129,9 +143,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return self.reply(403, {"error": "Open OrbitPost using its launcher."})
+        if urlsplit(self.path).path == "/oauth/callback":
+            query = parse_qs(urlsplit(self.path).query)
+            with LOCK:
+                entry = PENDING.pop(query.get("state", [""])[0], None)
+            try:
+                platform, token, target = extras.exchange(entry, query, CALLBACK)
+                cfg = validate_config(platform, token, target)
+                with LOCK:
+                    CONFIG[platform] = cfg
+                    STATE["paused"] = True
+                    save()
+                message = "Connected. Review your queue before resuming."
+            except Exception:
+                message = "Connection failed or cancelled. Check app permissions, callback and credentials."
+            return self.reply(200, ("<!doctype html><meta charset='utf-8'><title>OrbitPost</title><h1>OrbitPost</h1><p>" + message + "</p><a href='/#channels'>Return to workspace</a>").encode(), "text/html; charset=utf-8")
         if self.path == "/api/state":
             with LOCK:
-                return self.reply(200, {"jobs": STATE["jobs"], "paused": STATE["paused"], "configured": sorted(CONFIG), "nonce": NONCE})
+                return self.reply(200, {"jobs": [{**j, "media": ({k:v for k,v in j["media"].items() if k != "data"} if j.get("media") else None)} for j in STATE["jobs"]], "paused": STATE["paused"], "configured": sorted(CONFIG), "nonce": NONCE})
+        if re.fullmatch(r"/api/media/[0-9a-f]{32}", self.path):
+            with LOCK:
+                job = next((j for j in STATE["jobs"] if j["id"] == self.path.rsplit("/",1)[1]), None)
+                media = job.get("media") if job else None
+                if media:
+                    import base64
+                    return self.reply(200, base64.b64decode(media["data"]), media["type"])
+            return self.reply(404, {"error": "Image unavailable"})
         static = {"/": ("index.html", "text/html; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"), "/app.js": ("app.js", "application/javascript; charset=utf-8"), "/logo.svg": ("logo.svg", "image/svg+xml")}
         if self.path in static:
             filename, kind = static[self.path]
@@ -142,12 +179,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Refresh the local workspace."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 65536 or self.headers.get_content_type() != "application/json":
+            if not 0 < size <= 4 * 1024 * 1024 or self.headers.get_content_type() != "application/json":
                 raise ValueError("Invalid request.")
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError("Invalid request.")
+            if self.path == "/api/ai":
+                try:
+                    return self.reply(200, {"text": extras.generate(data)})
+                except Exception:
+                    return self.reply(400, {"error": "Start Ollama and download the selected local model first."})
             with LOCK:
+                if self.path == "/api/oauth/start":
+                    return self.reply(200, {"url": extras.begin(data, CALLBACK, PENDING)})
                 if self.path == "/api/connect":
                     platform = data.get("platform")
                     if STATE["jobs"] and any(j["platform"] == platform and j["status"] in ("Scheduled", "Sending") and j["mode"] == "direct" for j in STATE["jobs"]):
@@ -174,7 +218,10 @@ class Handler(BaseHTTPRequestHandler):
                     if mode == "assisted" and platform not in ASSISTED:
                         raise ValueError("This channel requires direct publishing.")
                     timestamp(due)
-                    STATE["jobs"].insert(0, {"id": uuid.uuid4().hex, "text": text.strip(), "platform": platform, "mode": mode, "due": due, "status": "Draft" if draft else "Scheduled", "note": ""})
+                    media = extras.media_check(data.get("media"))
+                    if media and mode == "direct" and (platform not in ("Telegram", "Discord") or (platform == "Telegram" and len(text) > 1024)):
+                        raise ValueError("Direct images require Discord or Telegram")
+                    STATE["jobs"].insert(0, {"id": uuid.uuid4().hex, "text": text.strip(), "platform": platform, "mode": mode, "due": due, "status": "Draft" if draft else "Scheduled", "note": "", "created": now(), "media": media})
                 elif self.path == "/api/job-action":
                     job = next((j for j in STATE["jobs"] if j["id"] == data.get("id")), None)
                     if not job or job["status"] == "Sending":
@@ -183,7 +230,11 @@ class Handler(BaseHTTPRequestHandler):
                     if action == "delete":
                         STATE["jobs"].remove(job)
                     elif action == "done" and job["mode"] == "assisted":
-                        job.update(status="Marked posted", note="Manually confirmed by you.")
+                        job.update(status="Marked posted", note="Manually confirmed by you.", completed=now())
+                    elif action == "reschedule" and job["status"] in ("Draft", "Scheduled"):
+                        due = data.get("due")
+                        timestamp(due)
+                        job["due"] = due
                     elif action == "schedule" and job["status"] == "Draft":
                         if job["mode"] == "direct" and job["platform"] not in CONFIG:
                             raise ValueError("Connect the platform first.")
@@ -194,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(404, {"error": "Not found"})
                 save()
             return self.reply(200, {"ok": True})
-        except (ValueError, TypeError, KeyError, OverflowError):
+        except (ValueError, TypeError, KeyError, OverflowError, AttributeError, binascii.Error):
             return self.reply(400, {"error": "Invalid details or unavailable action. Check the channel, credentials, text and date."})
         except Exception:
             return self.reply(500, {"error": "Local operation failed. Check workspace storage."})

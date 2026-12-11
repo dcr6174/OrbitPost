@@ -1,0 +1,46 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m pip install pyinstaller
+      - run: python -m PyInstaller --noconfirm --clean --onefile --name OrbitPost --add-data "web;web" server.py
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $env:ORBITPOST_DATA = Join-Path $env:RUNNER_TEMP "orbitpost-test"
+          $proc = Start-Process -FilePath (Resolve-Path dist/OrbitPost.exe) -ArgumentList "--no-browser" -PassThru
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try { $r = Invoke-WebRequest -Uri http://127.0.0.1:8765/ -TimeoutSec 2; if ($r.StatusCode -eq 200 -and $r.Content -match "OrbitPost") { $ok=$true; break } } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ok) { throw "Executable smoke test failed" }
+          } finally {
+            if (-not $proc.HasExited) { taskkill /PID $proc.Id /T /F }
+          }
+      - name: Build setup wizard
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\OrbitPost.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbitPost-Windows
+          path: |
+            dist/OrbitPost.exe
+            dist/OrbitPost-Setup.exe
