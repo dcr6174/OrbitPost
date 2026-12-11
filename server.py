@@ -199,8 +199,16 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self.reply(500, {"error": "Local operation failed. Check workspace storage."})
 def main():
-    load()
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        print("OrbitPost is already running, or port 8765 is occupied. Open " + ORIGIN)
+        return
+    try:
+        load()
+    except Exception:
+        server.server_close()
+        raise
     threading.Thread(target=worker, daemon=True).start()
     print("OrbitPost is running at " + ORIGIN + "\nKeep this window open for scheduled publishing. Ctrl+C stops the app.")
     if "--no-browser" not in __import__("sys").argv:
