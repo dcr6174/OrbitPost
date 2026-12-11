@@ -10,6 +10,10 @@
 
 *Design illustration, not a captured screenshot. The actual app is available in this repository; see the screenshot workflow for runtime captures.*
 
+## Screenshots
+
+The screenshot workflow captures the real desktop dark, desktop light and mobile layouts after a browser smoke test. Open the [Actions tab](https://github.com/dcr6174/OrbitPost/actions), choose a successful **Test and capture workspace** run, and download the **orbitpost-screenshots** artifact. If no successful run exists yet, the screenshots are not available.
+
 ## What is OrbitPost?
 
 A lightweight workspace for writing posts, scheduling them, and sharing them across social media from your own computer. No OrbitPost account, cloud database, Docker, subscription, or package installation required. Platform account and API rules still apply.
