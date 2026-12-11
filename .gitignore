@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+workspace.json
+workspace.tmp
+.orbitpost/
+.DS_Store
