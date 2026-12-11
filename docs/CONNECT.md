@@ -1,3 +1,3 @@
-# Connect your platforms
+# Connection guide
 
-All platform instructions now live directly in the [README](../README.md#connect-your-platforms). Never paste credentials into GitHub issues or commits.
+All connection methods and individual platform setup steps are in README.md.

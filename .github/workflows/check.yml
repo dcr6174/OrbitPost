@@ -1,5 +1,10 @@
+
 name: Test and capture workspace
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -18,3 +23,34 @@ jobs:
         with:
           name: orbitpost-screenshots
           path: screenshots/
+  publish-screenshots:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbitpost-screenshots
+          path: captured
+      - name: Publish actual screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin screenshots || true
+          if git show-ref --verify --quiet refs/remotes/origin/screenshots; then
+            git worktree add -B screenshots ../orbitpost-captures origin/screenshots
+          else
+            git worktree add --detach ../orbitpost-captures HEAD
+            git -C ../orbitpost-captures switch --orphan screenshots
+          fi
+          cp captured/*.png ../orbitpost-captures/
+          printf 'Actual browser captures of commit %s. Sample data only.\n' "$GITHUB_SHA" > ../orbitpost-captures/README.md
+          git -C ../orbitpost-captures add -- *.png README.md
+          if git -C ../orbitpost-captures diff --cached --quiet; then exit 0; fi
+          git -C ../orbitpost-captures commit -m "Refresh actual OrbitPost screenshots"
+          git -C ../orbitpost-captures push origin HEAD:screenshots
